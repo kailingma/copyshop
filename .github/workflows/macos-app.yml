@@ -1,0 +1,35 @@
+name: macOS app build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v1.8.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - run: npm ci
+      - name: Build the app (unsigned, from source)
+        run: npm run build:app
+      - name: Zip the .app
+        run: |
+          cd src-tauri/target/release/bundle/macos
+          ls -la
+          ditto -c -k --keepParent copyshop.app "$GITHUB_WORKSPACE/copyshop-1.8.1-macos-apple-silicon.app.zip"
+          ls -la "$GITHUB_WORKSPACE/copyshop-1.8.1-macos-apple-silicon.app.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: copyshop-macos-app
+          path: copyshop-1.8.1-macos-apple-silicon.app.zip
